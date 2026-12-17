@@ -9,6 +9,7 @@ from PySide6.QtWidgets import (
     QMessageBox, QPushButton, QScrollArea, QVBoxLayout, QWidget,
 )
 
+from app_info import APP_NAME
 from registry import CATEGORIES, TOOLS, load_tool_class
 
 logger = logging.getLogger(__name__)
@@ -89,7 +90,7 @@ class ToolCard(QFrame):
         if category != "全部工具" and self.entry["category"] != category:
             return False
         searchable = " ".join(self.entry[key] for key in (
-            "name", "description", "category", "keywords",
+            "name", "description", "category", "keywords", "project",
         )).casefold()
         return all(word in searchable for word in words)
 
@@ -97,7 +98,7 @@ class ToolCard(QFrame):
 class LauncherWindow(QMainWindow):
     def __init__(self):
         super().__init__()
-        self.setWindowTitle("生产工具箱")
+        self.setWindowTitle(APP_NAME)
         self.setMinimumSize(620, 390)
         self.resize(QSize(960, 660).boundedTo(self.screen().availableGeometry().size() - QSize(32, 64)))
         self._open_tools: list[QWidget] = []
@@ -117,7 +118,7 @@ class LauncherWindow(QMainWindow):
         root.setSpacing(14)
 
         heading = QHBoxLayout()
-        title = QLabel("生产工具箱")
+        title = QLabel(APP_NAME)
         title.setObjectName("HomeTitle")
         heading.addWidget(title)
         heading.addStretch(1)
@@ -129,6 +130,21 @@ class LauncherWindow(QMainWindow):
         self.search_edit.setClearButtonEnabled(True)
         heading.addWidget(self.search_edit, 2)
         root.addLayout(heading)
+
+        projects = QHBoxLayout()
+        self.projects = QButtonGroup(self)
+        self.project_buttons = {}
+        for name in ("全部项目", *dict.fromkeys(entry["project"] for entry in TOOLS)):
+            button = QPushButton(name)
+            button.setProperty("category", True)
+            button.setCheckable(True)
+            button.setChecked(name == "全部项目")
+            self.projects.addButton(button)
+            self.project_buttons[name] = button
+            projects.addWidget(button)
+        projects.addStretch()
+        self.projects.buttonClicked.connect(self._switch_project)
+        root.addLayout(projects)
 
         body = QHBoxLayout()
         body.setSpacing(16)
@@ -196,12 +212,17 @@ class LauncherWindow(QMainWindow):
         self.search_edit.setFocus()
         self.search_edit.selectAll()
 
+    def _switch_project(self):
+        self.category_buttons["全部工具"].setChecked(True)
+        self._apply_filter()
+
     def _apply_filter(self):
+        project = self.projects.checkedButton().text()
         category = self._category_group.checkedButton().text()
         words = self.search_edit.text().casefold().split()
         self._filtered_cards = []
         for card in self._cards:
-            matches = card.matches(category, words)
+            matches = (project == "全部项目" or card.entry["project"] == project) and card.matches(category, words)
             card.setVisible(matches)
             if matches:
                 self._filtered_cards.append(card)
@@ -232,8 +253,8 @@ class LauncherWindow(QMainWindow):
             versions.append(f"{name}: {version}")
 
         QMessageBox.about(
-            self, "关于生产工具箱",
-            f"<b>生产工具箱</b> v{__version__}<br>构建: {__commit__}<br><br>"
+            self, f"关于 {APP_NAME}",
+            f"<b>{APP_NAME}</b> v{__version__}<br>构建: {__commit__}<br><br>"
             + "<br>".join(versions),
         )
 

@@ -1,5 +1,10 @@
 # toolbox.spec
+import re
+import sys
+from pathlib import Path
+
 from PyInstaller.utils.hooks import collect_submodules
+from app_info import APP_NAME
 
 block_cipher = None
 
@@ -66,6 +71,20 @@ a = Analysis(
     noarchive=False,
 )
 
+if sys.platform == "win32":
+    # Qt uses the Windows ICU ABI. A same-named ICU from the build PATH can
+    # shadow the system DLL after extraction and prevent QtWidgets loading.
+    system_icu = {"icu.dll", "icuuc.dll", "icuin.dll"}
+    icu_dirs = {
+        Path(source).parent for name, source, _ in a.binaries if name.casefold() in system_icu
+    }
+    a.binaries = [
+        (name, source, kind)
+        for name, source, kind in a.binaries
+        if name.casefold() not in system_icu
+        and not (Path(source).parent in icu_dirs and re.fullmatch(r"icudt\d+\.dll", name.casefold()))
+    ]
+
 pyz = PYZ(a.pure, a.zipped_data, cipher=block_cipher)
 
 exe = EXE(
@@ -75,7 +94,7 @@ exe = EXE(
     a.zipfiles,
     a.datas,
     [],
-    name="ToolsBox",
+    name=APP_NAME,
     debug=False,
     bootloader_ignore_signals=False,
     strip=False,

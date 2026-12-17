@@ -8,7 +8,7 @@ os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
 import pytest
 from PySide6.QtCore import Qt
 from PySide6.QtTest import QTest
-from PySide6.QtWidgets import QApplication, QPushButton
+from PySide6.QtWidgets import QApplication, QLabel, QPushButton
 
 from launcher import LauncherWindow
 from registry import TOOLS
@@ -22,6 +22,11 @@ def launcher():
     app.processEvents()
     yield window
     window.close()
+
+
+def test_home_displays_changrui_toolbox_name(launcher):
+    assert launcher.windowTitle() == "ChangRui-ToolBox"
+    assert launcher.findChild(QLabel, "HomeTitle").text() == "ChangRui-ToolBox"
 
 
 def test_home_does_not_import_tool_modules():

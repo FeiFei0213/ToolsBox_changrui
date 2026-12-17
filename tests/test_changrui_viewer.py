@@ -20,7 +20,7 @@ from tools.image_preview import array_to_pixmap
 @pytest.fixture
 def viewer():
     app = QApplication.instance() or QApplication([])
-    entries = [entry for entry in TOOLS if entry["name"] == "Ziv 看图"]
+    entries = [entry for entry in TOOLS if entry["name"] == "昌瑞"]
     assert len(entries) == 1 and entries[0]["category"] == "图像处理"
     window = load_tool_class(entries[0])()
     window.show()
@@ -36,16 +36,17 @@ def picture(folder: Path, name: str, *, width: int = 128, height: int = 96) -> P
     return path
 
 
-def test_launcher_can_search_and_open_ziv():
+@pytest.mark.parametrize("query", ["ChangRui", "昌瑞"])
+def test_launcher_can_search_and_open_changrui(query):
     app = QApplication.instance() or QApplication([])
     launcher = LauncherWindow()
     launcher.show()
     try:
         launcher.category_buttons["图像处理"].click()
-        launcher.search_edit.setText("ziv")
+        launcher.search_edit.setText(query)
         QTest.keyClick(launcher.search_edit, Qt.Key.Key_Return)
         assert len(launcher._open_tools) == 1
-        assert launcher._open_tools[0].windowTitle() == "Ziv 看图"
+        assert launcher._open_tools[0].windowTitle() == "昌瑞"
     finally:
         for tool in launcher._open_tools[:]:
             tool.close()

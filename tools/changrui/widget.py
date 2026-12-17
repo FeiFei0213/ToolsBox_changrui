@@ -1,4 +1,4 @@
-"""从 ToolsBox 打开并浏览同目录图片。"""
+"""从 ChangRui-ToolBox 打开并浏览同目录图片。"""
 
 import re
 from math import hypot
@@ -10,9 +10,9 @@ from PySide6.QtGui import QAction, QKeySequence, QPixmap
 from PySide6.QtWidgets import QFileDialog, QHBoxLayout, QLabel, QToolBar, QVBoxLayout
 
 from tool_base import ToolBase
+from tools.changrui.canvas import ImageCanvas
 from tools.image_io import read_image
 from tools.image_preview import array_to_pixmap
-from tools.image_viewer.canvas import ImageCanvas
 
 IMAGE_SUFFIXES = (".png", ".jpg", ".jpeg", ".bmp", ".tif", ".tiff", ".webp")
 OPEN_FILTER = "图片文件 (" + " ".join(f"*{suffix}" for suffix in IMAGE_SUFFIXES) + ")"
@@ -23,8 +23,8 @@ def _filename_key(path: Path) -> tuple:
     return tuple(int(part) if i % 2 else part for i, part in enumerate(parts)), path.name
 
 
-class ImageViewerWidget(ToolBase):
-    tool_name = "Ziv 看图"
+class ChangRuiViewerWidget(ToolBase):
+    tool_name = "昌瑞"
     tool_description = "浏览同目录图片，支持缩放、准星和两点测距"
     tool_icon = "🖼️"
 
@@ -38,7 +38,7 @@ class ImageViewerWidget(ToolBase):
         root = QVBoxLayout(self)
         root.setContentsMargins(12, 12, 12, 12)
         root.setSpacing(8)
-        toolbar = QToolBar("看图操作")
+        self.toolbar = toolbar = QToolBar("看图操作")
         toolbar.setToolButtonStyle(Qt.ToolButtonStyle.ToolButtonTextOnly)
         root.addWidget(toolbar)
 
@@ -205,3 +205,47 @@ class ImageViewerWidget(ToolBase):
             event.acceptProposedAction()
         else:
             event.ignore()
+
+
+class ViewerHome(ChangRuiViewerWidget):
+    """常用看图操作始终保留，项目工具按需打开。"""
+
+    def init_ui(self):
+        from app_info import APP_NAME
+
+        super().init_ui()
+        self.setWindowTitle(f"{APP_NAME} · 看图")
+        self.directory = None
+        self.cab = None
+        from .design import decorate
+
+        decorate(self)
+
+    def _show_image(self, index: int, pixmap: QPixmap):
+        super()._show_image(index, pixmap)
+        self.empty.hide()
+        self.setWindowTitle(f"{self.current_path.name} · 昌瑞看图")
+
+    def open_tools(self):
+        from launcher import LauncherWindow
+
+        if self.directory is None:
+            self.directory = LauncherWindow()
+        self.directory.showNormal()
+        self.directory.raise_()
+        self.directory.activateWindow()
+
+    def open_cab(self):
+        from tools.cab.widget import CabWindow
+
+        if self.cab is None:
+            self.cab = CabWindow()
+        self.cab.showNormal()
+        self.cab.raise_()
+        self.cab.activateWindow()
+
+    def resizeEvent(self, event):
+        super().resizeEvent(event)
+        mode = (Qt.ToolButtonStyle.ToolButtonIconOnly if self.width()<940
+                else Qt.ToolButtonStyle.ToolButtonTextBesideIcon)
+        self.toolbar.setToolButtonStyle(mode)
